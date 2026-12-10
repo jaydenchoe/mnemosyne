@@ -36,7 +36,7 @@ function setKinds() {
   if (kinds.includes(selected)) kind.value = selected;
 }
 
-const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자 발언", inferred: "추론", read: "읽기", write: "쓰기", owner: "주인" };
+const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자 발언", inferred: "추론", read: "읽기", write: "쓰기", owner: "사용자" };
 const ko = (value) => KO[value] ?? value;
 
 function memoryRow(memory) {
@@ -54,7 +54,7 @@ function memoryRow(memory) {
   row.append(node("span", `ID: ${memory.id}`, "metadata"));
   if (memory.supersedes) row.append(node("span", `이전 기억: ${memory.supersedes}`, "metadata"));
   if (memory.status !== "dropped") {
-    const button = node("button", memory.status === "proposed" ? "주인으로 채택" : "주인으로 고치기", "memory-actions");
+    const button = node("button", memory.status === "proposed" ? "확정하기" : "직접 고치기", "memory-actions");
     button.type = "button";
     button.addEventListener("click", () => {
       editing = memory;
