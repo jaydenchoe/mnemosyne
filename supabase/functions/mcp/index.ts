@@ -1,4 +1,4 @@
-import { authorized, nonblank, object, respond, uuid } from "../_shared/http.ts";
+import { nonblank, object, respond, uuid } from "../_shared/http.ts";
 import { InvalidChange, readMemory, writeMemory } from "../_shared/memory.ts";
 
 const versions = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -90,9 +90,6 @@ async function callTool(params: Record<string, unknown>, request: Request) {
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return respond(null, 204);
-  if (!authorized(request, "MCP_TOKEN", true)) {
-    return respond({ error: "Unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
-  }
   if (request.method !== "POST") return respond(null, 405, { Allow: "POST, OPTIONS" });
   const protocol = request.headers.get("MCP-Protocol-Version");
   if (protocol && !versions.includes(protocol)) {

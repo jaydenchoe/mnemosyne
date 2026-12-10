@@ -4,7 +4,6 @@ const byId = (id) => document.getElementById(id);
 const [scope, status, kind] = ["scope", "status", "kind"].map(byId);
 const dialog = byId("edit-dialog");
 const replacement = byId("replacement");
-const token = byId("token");
 const save = byId("save");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 const feedLimit = 40;
@@ -128,7 +127,6 @@ async function main() {
   byId("cancel").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
     editing = undefined;
-    token.value = "";
     notice("edit-state", "");
   });
   byId("edit-form").addEventListener("submit", async (event) => {
@@ -139,7 +137,7 @@ async function main() {
     try {
       const response = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/owner-edit`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token.value}`, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ memory_id: editing.id, kind: editing.kind, text: replacement.value }),
       });
       const data = await response.json();
