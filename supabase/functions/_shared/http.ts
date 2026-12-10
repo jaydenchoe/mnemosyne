@@ -13,9 +13,10 @@ export function respond(body: unknown, status = 200, headers?: Record<string, st
   });
 }
 
-export function authorized(request: Request, secretName: string) {
+export function authorized(request: Request, secretName: string, allowQueryToken = false) {
   const expected = Deno.env.get(secretName);
-  const supplied = request.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
+  const supplied = request.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1] ??
+    (allowQueryToken ? new URL(request.url).searchParams.get("token") ?? undefined : undefined);
   if (!expected || !supplied) return false;
   const encoder = new TextEncoder();
   const left = encoder.encode(expected);

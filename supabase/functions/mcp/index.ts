@@ -90,7 +90,7 @@ async function callTool(params: Record<string, unknown>, request: Request) {
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return respond(null, 204);
-  if (!authorized(request, "MCP_TOKEN")) {
+  if (!authorized(request, "MCP_TOKEN", true)) {
     return respond({ error: "Unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
   }
   if (request.method !== "POST") return respond(null, 405, { Allow: "POST, OPTIONS" });
