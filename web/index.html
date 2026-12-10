@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <title>Mnemosyne — Shared memory</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✳</span> Mnemosyne</a>
+    <span class="eyebrow">MUSE <span aria-hidden="true">↔</span> DUET</span>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> SHARED MEMORY / DEMO</p>
+      <h1 id="title">A shared memory<br>for your agents<span>.</span></h1>
+      <p>Give one agent a correction, and the next one can use it. This demo uses fictional data only.</p>
+    </section>
+    <p id="setup" class="notice" role="status" hidden></p>
+    <div class="dashboard">
+      <section class="panel" aria-labelledby="memory-title">
+        <header class="panel-header">
+          <p class="eyebrow">01 / STORED KNOWLEDGE</p>
+          <h2 id="memory-title">Memories</h2>
+          <p>Only confirmed user statements guide agent decisions.</p>
+        </header>
+        <div class="filters">
+          <label>Scope <select id="scope"><option value="">All visible</option><option value="shared">Shared</option><option value="private_to_agent">Private to agent</option></select></label>
+          <label>Status <select id="status"><option value="">All statuses</option><option value="confirmed">Confirmed</option><option value="proposed">Proposed</option><option value="dropped">Dropped</option></select></label>
+          <label>Kind <select id="kind"><option value="">All kinds</option></select></label>
+        </div>
+        <p id="memory-state" class="notice" role="status">Loading memories…</p>
+        <ul id="memories" class="rows"></ul>
+      </section>
+      <section class="panel" aria-labelledby="feed-title">
+        <header class="panel-header">
+          <p class="eyebrow">02 / ACCESS LOG</p>
+          <h2 id="feed-title">Activity <span id="connection" class="badge" role="status">Connecting</span></h2>
+          <p>Read and write events, without memory text.</p>
+        </header>
+        <p id="feed-state" class="notice" role="status">Loading activity…</p>
+        <ol id="feed" class="rows" aria-label="Recent access events"></ol>
+      </section>
+    </div>
+  </main>
+  <footer>Mnemosyne <span aria-hidden="true">✳</span> A shared-memory demo powered by Supabase.</footer>
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form">
+      <div class="edit-heading">
+        <h2 id="edit-title">Replace memory</h2>
+        <button type="button" id="cancel" aria-label="Close editor">×</button>
+      </div>
+      <p>The current record will be dropped, not deleted. Your correction becomes a new confirmed memory.</p>
+      <label>Replacement text <textarea id="replacement" rows="4" required></textarea></label>
+      <label>Owner token <input id="token" type="password" autocomplete="off" required></label>
+      <p id="edit-state" role="status" hidden></p>
+      <button id="save" type="submit">Save correction</button>
+    </form>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
