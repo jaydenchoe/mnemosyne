@@ -58,3 +58,7 @@ export function writeMemory(change: Change) {
     p_supersedes: change.supersedes,
   });
 }
+
+export function dropMemory(agent: string, memoryId: string) {
+  return rpc<Memory>("drop_memory", { p_agent: agent, p_memory_id: memoryId });
+}

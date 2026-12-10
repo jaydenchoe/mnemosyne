@@ -113,3 +113,8 @@ body { background: radial-gradient(1200px 500px at 85% -10%, #efe6fb 0, transpar
 .who[data-agent="duet"]::before { background: #fff url(./img/duet.jpg) center/cover; box-shadow: 0 0 0 1px var(--line); }
 .who::before { width: 22px; height: 22px; border-radius: 6px; }
 :root { --muse: #0064e0; --dots: #111112; --duet: #b6735c; }
+.row-actions { display: flex; gap: 8px; margin-top: 10px; }
+.row-actions .memory-actions { margin: 0; }
+.danger { color: #b3261e; }
+.danger:hover { background: #fbe9e7; }
+.badge[data-state="delete"] { background: #fbe9e7; color: #b3261e; }

@@ -36,7 +36,7 @@ function setKinds() {
   if (kinds.includes(selected)) kind.value = selected;
 }
 
-const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자가 말함", inferred: "추론", read: "읽음", write: "기록", owner: "사용자" };
+const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자가 말함", inferred: "추론", read: "읽음", write: "기록", delete: "삭제", owner: "사용자" };
 const ko = (value) => KO[value] ?? value;
 
 function memoryRow(memory) {
@@ -61,7 +61,29 @@ function memoryRow(memory) {
       replacement.value = memory.text;
       dialog.showModal();
     });
-    row.append(button);
+    const remove = node("button", "삭제", "memory-actions danger");
+    remove.type = "button";
+    remove.addEventListener("click", async () => {
+      if (!confirm("이 기억을 삭제할까요? 에이전트가 더 이상 이 기억을 쓰지 않습니다.")) return;
+      remove.disabled = true;
+      try {
+        const response = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/owner-edit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", memory_id: memory.id }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "삭제하지 못했습니다.");
+        memories = memories.map((row) => row.id === memory.id ? { ...row, status: "dropped" } : row);
+        renderMemories();
+      } catch (error) {
+        alert(error.message);
+        remove.disabled = false;
+      }
+    });
+    const actions = node("div", "", "row-actions");
+    actions.append(button, remove);
+    row.append(actions);
   }
   return row;
 }
@@ -69,7 +91,7 @@ function memoryRow(memory) {
 function renderMemories() {
   const rows = memories.filter((row) =>
     (!scope.value || row.scope === scope.value) &&
-    (!status.value || row.status === status.value) &&
+    (status.value ? row.status === status.value : row.status !== "dropped") &&
     (!kind.value || row.kind === kind.value)
   );
   byId("memories").replaceChildren(...rows.map(memoryRow));
@@ -80,7 +102,7 @@ function activityRow(event) {
   const row = node("li", "");
   const heading = node("div", "", "row-head");
   const isOwner = String(event.agent ?? "").toLowerCase() === "owner";
-  const who = node("strong", isOwner && event.operation === "write" ? "사용자가 수정" : ko(event.agent), "who");
+  const who = node("strong", isOwner && event.operation === "write" ? "사용자가 수정" : isOwner && event.operation === "delete" ? "사용자가 삭제" : ko(event.agent), "who");
   who.dataset.agent = String(event.agent ?? "").toLowerCase();
   const op = node("span", ko(event.operation), "badge");
   op.dataset.state = event.operation;
