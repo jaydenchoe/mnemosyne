@@ -36,7 +36,7 @@ function setKinds() {
   if (kinds.includes(selected)) kind.value = selected;
 }
 
-const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자 발언", inferred: "추론", read: "읽기", write: "쓰기", owner: "사용자" };
+const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자가 말함", inferred: "추론", read: "읽음", write: "기록", owner: "사용자" };
 const ko = (value) => KO[value] ?? value;
 
 function memoryRow(memory) {
@@ -54,7 +54,7 @@ function memoryRow(memory) {
   row.append(node("span", `ID: ${memory.id}`, "metadata"));
   if (memory.supersedes) row.append(node("span", `이전 기억: ${memory.supersedes}`, "metadata"));
   if (memory.status !== "dropped") {
-    const button = node("button", memory.status === "proposed" ? "확정하기" : "직접 고치기", "memory-actions");
+    const button = node("button", memory.status === "proposed" ? "확정" : "수정", "memory-actions");
     button.type = "button";
     button.addEventListener("click", () => {
       editing = memory;
@@ -73,13 +73,14 @@ function renderMemories() {
     (!kind.value || row.kind === kind.value)
   );
   byId("memories").replaceChildren(...rows.map(memoryRow));
-  notice("memory-state", rows.length ? "" : "조건에 맞는 기억이 없습니다.");
+  notice("memory-state", rows.length ? "" : "조건에 맞는 기억이 없어요.");
 }
 
 function activityRow(event) {
   const row = node("li", "");
   const heading = node("div", "", "row-head");
-  const who = node("strong", ko(event.agent), "who");
+  const isOwner = String(event.agent ?? "").toLowerCase() === "owner";
+  const who = node("strong", isOwner && event.operation === "write" ? "사용자가 수정" : ko(event.agent), "who");
   who.dataset.agent = String(event.agent ?? "").toLowerCase();
   const op = node("span", ko(event.operation), "badge");
   op.dataset.state = event.operation;
@@ -97,7 +98,7 @@ function addActivity(events) {
   const rows = [...activity.values()].sort((a, b) => b.id - a.id).slice(0, feedLimit);
   activity = new Map(rows.map((event) => [event.id, event]));
   byId("feed").replaceChildren(...rows.map(activityRow));
-  notice("feed-state", rows.length ? "" : "아직 활동이 없습니다. 에이전트가 읽고 쓰면 여기에 표시됩니다.");
+  notice("feed-state", rows.length ? "" : "아직 기록이 없어요. 에이전트가 기억을 읽거나 쓰면 여기에 바로 나타납니다.");
 }
 
 async function main() {

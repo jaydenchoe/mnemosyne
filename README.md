@@ -44,6 +44,6 @@ For a clean demo reset, run [`supabase/reset_demo.sql`](supabase/reset_demo.sql)
 
 1. Tell **Muse**: “가상의 문베리 프로젝트에는 따뜻하고 장난스러운 말투를 써 줘.” Have its host write the exact wording with kind `demo-writing`.
 2. In a **new Duet session**, ask “문베리에는 어떤 말투를 써야 해?” Duet reads `demo-writing` before answering. The feed should show a Duet read of the original ID.
-3. In the dashboard, select **직접 고치기** on that confirmed record and replace it with “가상의 문베리 프로젝트에는 짧고 단호한 말투를 써 줘.” Save. The old record becomes dropped, the replacement references it, and an owner write appears in the feed.
+3. In the dashboard, select **수정** on that confirmed record and replace it with “가상의 문베리 프로젝트에는 짧고 단호한 말투를 써 줘.” Save. The old record becomes dropped, the replacement references it, and an owner write appears in the feed.
 4. In another **new Duet session**, ask the exact same question without mentioning the correction. Check that the answer uses the direct tone and the Duet read in the feed names the replacement ID.
 5. If time permits, repeat the question in a **new Muse session** and confirm it reads the same replacement ID.
