@@ -14,9 +14,37 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="title">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> 공유 기억 / 데모</p>
-      <h1 id="title">Muse · Dots · Duet이<br>함께 쓰는 공용 메모리<span>.</span></h1>
-      <p>Muse, Dots, Duet 중 한 에이전트에게 고쳐 준 기준을 나머지 에이전트도 다음 판단에 씁니다. 이 데모는 가상의 데이터만 사용합니다.</p>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> 공유 기억 / 데모</p>
+        <h1 id="title">Muse · Dots · Duet이<br>함께 쓰는 공용 메모리<span>.</span></h1>
+        <p>Muse, Dots, Duet 중 한 에이전트에게 고쳐 준 기준을 나머지 에이전트도 다음 판단에 씁니다. 이 데모는 가상의 데이터만 사용합니다.</p>
+      </div>
+      <div class="constellation" aria-label="Muse, Dots, Duet이 가운데 공용 메모리에 연결된 그림">
+        <svg class="links" viewBox="0 0 400 340" aria-hidden="true">
+          <path d="M80 70 Q200 120 200 175" /><path d="M320 70 Q200 120 200 175" /><path d="M200 290 L200 160" />
+        </svg>
+        <figure class="core">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs><radialGradient id="g-core" cx="50%" cy="40%"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#cfe3d6"/></radialGradient></defs>
+            <circle cx="60" cy="60" r="54" fill="url(#g-core)" stroke="#265547" stroke-width="3"/>
+            <path d="M38 50 Q60 28 82 50 Q96 64 80 78 Q60 96 40 78 Q24 64 38 50Z" fill="none" stroke="#265547" stroke-width="3"/>
+            <path d="M48 58 Q60 46 72 58 M50 70 Q60 62 70 70" fill="none" stroke="#265547" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <figcaption>Mnemosyne<br><small>공용 메모리</small></figcaption>
+        </figure>
+        <figure class="agent agent-muse">
+          <img src="./img/muse.jpg" alt="Muse 아이콘" width="92" height="92">
+          <figcaption>Muse<small>Meta</small></figcaption>
+        </figure>
+        <figure class="agent agent-dots">
+          <img src="./img/dots.jpg" alt="dots 아이콘" width="92" height="92">
+          <figcaption>dots<small>OpenAI</small></figcaption>
+        </figure>
+        <figure class="agent agent-duet">
+          <img src="./img/duet.jpg" alt="Claude Duet 아이콘" width="92" height="92">
+          <figcaption>Claude Duet<small>Anthropic</small></figcaption>
+        </figure>
+      </div>
     </section>
     <p id="setup" class="notice" role="status" hidden></p>
     <div class="dashboard">

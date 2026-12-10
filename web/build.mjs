@@ -6,7 +6,10 @@ if (Boolean(url) !== Boolean(anonKey)) {
   throw new Error("Set both SUPABASE_URL and SUPABASE_ANON_KEY, or edit config.js.");
 }
 
-await mkdir(new URL("./dist/", import.meta.url), { recursive: true });
+await mkdir(new URL("./dist/img/", import.meta.url), { recursive: true });
+for (const file of ["muse.jpg", "dots.jpg", "dots-avatar.jpg", "duet.jpg"]) {
+  await copyFile(new URL(`img/${file}`, import.meta.url), new URL(`./dist/img/${file}`, import.meta.url));
+}
 for (const file of ["index.html", "styles.css", "app.js", "config.js"]) {
   await copyFile(new URL(file, import.meta.url), new URL(`./dist/${file}`, import.meta.url));
 }

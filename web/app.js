@@ -46,7 +46,11 @@ function memoryRow(memory) {
   badge.dataset.state = memory.status;
   heading.append(node("strong", memory.kind), badge);
   row.append(heading, node("p", memory.text, "memory-text"));
-  row.append(node("span", `${ko(memory.scope)} · ${ko(memory.source)} · ${ko(memory.author_agent)}`, "metadata"));
+  const meta = node("span", `${ko(memory.scope)} · ${ko(memory.source)} · `, "metadata");
+  const author = node("span", ko(memory.author_agent), "who");
+  author.dataset.agent = String(memory.author_agent ?? "").toLowerCase();
+  meta.append(author);
+  row.append(meta);
   row.append(node("span", `ID: ${memory.id}`, "metadata"));
   if (memory.supersedes) row.append(node("span", `이전 기억: ${memory.supersedes}`, "metadata"));
   if (memory.status !== "dropped") {
@@ -75,7 +79,11 @@ function renderMemories() {
 function activityRow(event) {
   const row = node("li", "");
   const heading = node("div", "", "row-head");
-  heading.append(node("strong", ko(event.agent)), node("span", ko(event.operation), "badge"));
+  const who = node("strong", ko(event.agent), "who");
+  who.dataset.agent = String(event.agent ?? "").toLowerCase();
+  const op = node("span", ko(event.operation), "badge");
+  op.dataset.state = event.operation;
+  heading.append(who, op);
   const time = node("time", dateFormat.format(new Date(event.accessed_at)), "metadata");
   time.dateTime = event.accessed_at;
   row.append(heading, time);
