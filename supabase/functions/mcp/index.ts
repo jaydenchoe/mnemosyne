@@ -7,7 +7,7 @@ const kindProperty = { type: "string", minLength: 1 };
 const tools = [
   {
     name: "read_memory",
-    description: "Read the latest shared, confirmed user statement for a kind. Call once before answering each request. If the memory has as_of, treat it as true on that date and re-check it with the user when it may be stale.",
+    description: "Read every active shared memory, optionally for one kind. memories holds confirmed user statements to follow; unconfirmed holds agent guesses that must not guide decisions. Call once before answering each request. If the memory has as_of, treat it as true on that date and re-check it with the user when it may be stale.",
     inputSchema: {
       type: "object",
       properties: { agent: agentProperty, kind: kindProperty },
@@ -65,8 +65,7 @@ async function callTool(params: Record<string, unknown>, request: Request) {
   try {
     if (name === "read_memory") {
       if (args.kind !== undefined && !nonblank(args.kind)) return toolError("kind must be nonempty.");
-      const memory = await readMemory(agent, typeof args.kind === "string" ? args.kind : null);
-      const data = { memory };
+      const data = await readMemory(agent, typeof args.kind === "string" ? args.kind : null);
       return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
     }
 

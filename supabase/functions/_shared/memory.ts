@@ -47,7 +47,10 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 
 export async function readMemory(agent: string, kind: string | null) {
   const rows = await rpc<Memory[]>("read_memory", { p_agent: agent, p_kind: kind });
-  return rows[0] ?? null;
+  return {
+    memories: rows.filter((row) => row.status === "confirmed"),
+    unconfirmed: rows.filter((row) => row.status === "proposed"),
+  };
 }
 
 export function writeMemory(change: Change) {
