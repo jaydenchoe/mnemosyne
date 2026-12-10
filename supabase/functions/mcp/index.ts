@@ -49,7 +49,12 @@ function toolError(message: string) {
 async function callTool(params: Record<string, unknown>, request: Request) {
   const { name, arguments: args = {} } = params;
   if (!object(args)) return toolError("Tool arguments must be an object.");
-  const agent = args.agent ?? request.headers.get("X-Agent");
+  const connectorAgent = new URL(request.url).searchParams.get("agent");
+  if (connectorAgent !== null && connectorAgent !== "muse" && connectorAgent !== "duet") {
+    return toolError("The agent URL parameter must be muse or duet.");
+  }
+  const agent = connectorAgent === "muse" ? "Muse" : connectorAgent === "duet" ? "Duet" :
+    args.agent ?? request.headers.get("X-Agent");
   if (agent !== "Muse" && agent !== "Duet") return toolError("Set agent to Muse or Duet.");
 
   try {

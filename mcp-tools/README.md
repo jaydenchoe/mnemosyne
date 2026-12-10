@@ -2,7 +2,7 @@
 
 This is a new, stateless Streamable HTTP MCP server. The deployed entry point lives in [`supabase/functions/mcp/index.ts`](../supabase/functions/mcp/index.ts) so the Supabase CLI can bundle it and its shared RPC code. [`smoke.test.mjs`](./smoke.test.mjs) exercises the public protocol against a running local stack.
 
-Send `Authorization: Bearer <MCP_TOKEN>` with every request. Set the agent to `Muse` or `Duet` in tool arguments, or configure a fixed `X-Agent` header on the connector. A connector must support bearer headers to call this endpoint directly; this server does not implement OAuth.
+Send `Authorization: Bearer <MCP_TOKEN>` with every request. Use `?agent=muse` or `?agent=duet` to identify a connector. If the URL has no agent parameter, use `agent: "Muse"` or `agent: "Duet"` in tool arguments, or the equivalent `X-Agent` header. The query parameter sets identity only; the bearer token is still required. This server does not implement OAuth. See [paste-ready agent instructions](AGENT_INSTRUCTIONS.md).
 
 | Tool | Arguments | Behavior |
 | --- | --- | --- |
