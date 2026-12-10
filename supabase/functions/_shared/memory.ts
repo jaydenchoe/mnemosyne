@@ -9,6 +9,7 @@ export interface Memory {
   created_at: string;
   updated_at: string;
   supersedes: string | null;
+  as_of: string | null;
 }
 
 interface Change {
@@ -18,6 +19,7 @@ interface Change {
   source: Memory["source"];
   scope: Memory["scope"];
   supersedes: string | null;
+  asOf?: string | null;
 }
 
 export class InvalidChange extends Error {}
@@ -56,6 +58,7 @@ export function writeMemory(change: Change) {
     p_source: change.source,
     p_scope: change.scope,
     p_supersedes: change.supersedes,
+    p_as_of: change.asOf ?? null,
   });
 }
 

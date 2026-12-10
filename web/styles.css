@@ -118,3 +118,7 @@ body { background: radial-gradient(1200px 500px at 85% -10%, #efe6fb 0, transpar
 .danger { color: #b3261e; }
 .danger:hover { background: #fbe9e7; }
 .badge[data-state="delete"] { background: #fbe9e7; color: #b3261e; }
+.search { display: grid; gap: 4px; padding: 14px 20px 0; font-size: .82rem; color: var(--muted); }
+.search input { font-size: .95rem; padding: 9px 12px; border-radius: 999px; }
+.as-of { color: #8a5a00; font-weight: 600; }
+dialog .hint { font-size: .8rem; }

@@ -54,6 +54,7 @@
           <h2 id="memory-title">기억</h2>
           <p>에이전트는 사용자가 직접 말하고 확정된 기억만 판단에 씁니다.</p>
         </header>
+        <label class="search">검색 <input id="search" type="search" placeholder="메모리 검색" autocomplete="off"></label>
         <div class="filters">
           <label>범위 <select id="scope"><option value="">전체</option><option value="shared">공유</option><option value="private_to_agent">에이전트 전용</option></select></label>
           <label>상태 <select id="status"><option value="">사용 중</option><option value="confirmed">확정</option><option value="proposed">제안</option><option value="dropped">폐기</option></select></label>
@@ -82,6 +83,8 @@
       </div>
       <p>지금 기억은 지우지 않고 "폐기"로 남겨 둡니다. 새로 쓴 내용이 확정된 기억이 됩니다.</p>
       <label>새 내용 <textarea id="replacement" rows="4" required></textarea></label>
+      <label>기준 날짜 <input id="as-of" type="date"></label>
+      <p class="hint">몸무게, 가격, 일정처럼 바뀌는 사실이면 언제 기준인지 적어 주세요.</p>
       <p id="edit-state" role="status" hidden></p>
       <button id="save" type="submit">저장</button>
     </form>

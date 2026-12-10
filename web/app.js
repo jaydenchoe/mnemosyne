@@ -46,6 +46,7 @@ function memoryRow(memory) {
   badge.dataset.state = memory.status;
   heading.append(node("strong", memory.kind), badge);
   row.append(heading, node("p", memory.text, "memory-text"));
+  if (memory.as_of) row.append(node("span", `기준 날짜: ${memory.as_of}`, "metadata as-of"));
   const meta = node("span", `${ko(memory.scope)} · ${ko(memory.source)} · `, "metadata");
   const memoryById = new Map(memories.map((row) => [row.id, row]));
   let origin = memory;
@@ -73,6 +74,7 @@ function memoryRow(memory) {
     button.addEventListener("click", () => {
       editing = memory;
       replacement.value = memory.text;
+      byId("as-of").value = memory.as_of ?? "";
       dialog.showModal();
     });
     const remove = node("button", "삭제", "memory-actions danger");
@@ -102,11 +104,17 @@ function memoryRow(memory) {
   return row;
 }
 
+function matchesSearch(row) {
+  const query = byId("search").value.trim().toLowerCase();
+  return !query || `${row.kind} ${row.text} ${row.author_agent}`.toLowerCase().includes(query);
+}
+
 function renderMemories() {
   const rows = memories.filter((row) =>
     (!scope.value || row.scope === scope.value) &&
     (status.value ? row.status === status.value : row.status !== "dropped") &&
-    (!kind.value || row.kind === kind.value)
+    (!kind.value || row.kind === kind.value) &&
+    matchesSearch(row)
   );
   byId("memories").replaceChildren(...rows.map(memoryRow));
   notice("memory-state", rows.length ? "" : "조건에 맞는 기억이 없어요.");
@@ -172,6 +180,7 @@ async function main() {
   }
 
   for (const select of [scope, status, kind]) select.addEventListener("change", renderMemories);
+  byId("search").addEventListener("input", renderMemories);
   byId("cancel").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
     editing = undefined;
@@ -186,7 +195,7 @@ async function main() {
       const response = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/owner-edit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memory_id: editing.id, kind: editing.kind, text: replacement.value }),
+        body: JSON.stringify({ memory_id: editing.id, kind: editing.kind, text: replacement.value, as_of: byId("as-of").value || null }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "저장하지 못했습니다.");

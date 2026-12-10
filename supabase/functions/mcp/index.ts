@@ -1,4 +1,4 @@
-import { nonblank, object, respond, uuid } from "../_shared/http.ts";
+import { isoDate, nonblank, object, respond, uuid } from "../_shared/http.ts";
 import { InvalidChange, readMemory, writeMemory } from "../_shared/memory.ts";
 
 const versions = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -7,7 +7,7 @@ const kindProperty = { type: "string", minLength: 1 };
 const tools = [
   {
     name: "read_memory",
-    description: "Read the latest shared, confirmed user statement for a kind. Call once before answering each request.",
+    description: "Read the latest shared, confirmed user statement for a kind. Call once before answering each request. If the memory has as_of, treat it as true on that date and re-check it with the user when it may be stale.",
     inputSchema: {
       type: "object",
       properties: { agent: agentProperty, kind: kindProperty },
@@ -17,7 +17,7 @@ const tools = [
   },
   {
     name: "write_memory",
-    description: "Store the user's exact words after a correction or explicit adoption. Use inferred only for hypotheses, not decisions. To correct or adopt a memory, give its ID as supersedes.",
+    description: "Store one rule or fact per memory as a complete, self-contained sentence in the user's words, after a correction or explicit adoption. Use inferred only for hypotheses, not decisions. To correct or adopt a memory, give its ID as supersedes.",
     inputSchema: {
       type: "object",
       properties: {
@@ -31,6 +31,11 @@ const tools = [
         },
         scope: { type: "string", enum: ["shared", "private_to_agent"], default: "shared" },
         supersedes: { type: "string", format: "uuid" },
+        as_of: {
+          type: "string",
+          format: "date",
+          description: "YYYY-MM-DD the fact was true. Set it for facts that change over time (weight, prices, schedules) so readers can re-check stale ones.",
+        },
       },
       required: ["kind", "text", "provenance"],
       additionalProperties: false,
@@ -65,13 +70,14 @@ async function callTool(params: Record<string, unknown>, request: Request) {
       return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
     }
 
-    const { kind, text, provenance, scope = "shared", supersedes } = args;
+    const { kind, text, provenance, scope = "shared", supersedes, as_of } = args;
     if (!nonblank(kind) || !nonblank(text)) return toolError("kind and text must be nonempty.");
     if (provenance !== "user_statement" && provenance !== "agent_inference") {
       return toolError("Set provenance to user_statement or agent_inference.");
     }
     if (scope !== "shared" && scope !== "private_to_agent") return toolError("Invalid scope.");
     if (supersedes !== undefined && !uuid(supersedes)) return toolError("supersedes must be a UUID.");
+    if (as_of !== undefined && as_of !== null && !isoDate(as_of)) return toolError("as_of must be YYYY-MM-DD.");
 
     const memory = await writeMemory({
       agent,
@@ -80,6 +86,7 @@ async function callTool(params: Record<string, unknown>, request: Request) {
       source: provenance === "user_statement" ? "user_said" : "inferred",
       scope,
       supersedes: typeof supersedes === "string" ? supersedes : null,
+      asOf: typeof as_of === "string" ? as_of : null,
     });
     const data = { memory };
     return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };

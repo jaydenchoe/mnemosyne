@@ -1,4 +1,4 @@
-import { nonblank, object, respond, uuid } from "../_shared/http.ts";
+import { isoDate, nonblank, object, respond, uuid } from "../_shared/http.ts";
 import { dropMemory, InvalidChange, writeMemory } from "../_shared/memory.ts";
 
 Deno.serve(async (request) => {
@@ -18,6 +18,9 @@ Deno.serve(async (request) => {
   if (!object(body) || !uuid(body.memory_id) || !nonblank(body.kind) || !nonblank(body.text)) {
     return respond({ error: "Provide memory_id, kind and replacement text." }, 400);
   }
+  if (body.as_of !== undefined && body.as_of !== null && body.as_of !== "" && !isoDate(body.as_of)) {
+    return respond({ error: "as_of must be YYYY-MM-DD." }, 400);
+  }
   try {
     const memory = await writeMemory({
       agent: "owner",
@@ -26,6 +29,7 @@ Deno.serve(async (request) => {
       source: "user_said",
       scope: "shared",
       supersedes: body.memory_id,
+      asOf: isoDate(body.as_of) ? body.as_of : null,
     });
     return respond({ memory });
   } catch (error) {
