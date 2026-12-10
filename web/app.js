@@ -5,7 +5,7 @@ const [scope, status, kind] = ["scope", "status", "kind"].map(byId);
 const dialog = byId("edit-dialog");
 const replacement = byId("replacement");
 const save = byId("save");
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "medium" });
 const feedLimit = 40;
 let memories = [];
 let activity = new Map();
@@ -32,22 +32,25 @@ function connection(text, state) {
 function setKinds() {
   const selected = kind.value;
   const kinds = [...new Set(memories.map((row) => row.kind))].sort();
-  kind.replaceChildren(new Option("All kinds", ""), ...kinds.map((value) => new Option(value, value)));
+  kind.replaceChildren(new Option("전체", ""), ...kinds.map((value) => new Option(value, value)));
   if (kinds.includes(selected)) kind.value = selected;
 }
+
+const KO = { confirmed: "확정", proposed: "제안", dropped: "폐기", shared: "공유", private_to_agent: "에이전트 전용", user_said: "사용자 발언", inferred: "추론", read: "읽기", write: "쓰기", owner: "주인" };
+const ko = (value) => KO[value] ?? value;
 
 function memoryRow(memory) {
   const row = node("li", "");
   const heading = node("div", "", "row-head");
-  const badge = node("span", memory.status, "badge");
+  const badge = node("span", ko(memory.status), "badge");
   badge.dataset.state = memory.status;
   heading.append(node("strong", memory.kind), badge);
   row.append(heading, node("p", memory.text, "memory-text"));
-  row.append(node("span", `${memory.scope} · ${memory.source} · ${memory.author_agent}`, "metadata"));
+  row.append(node("span", `${ko(memory.scope)} · ${ko(memory.source)} · ${ko(memory.author_agent)}`, "metadata"));
   row.append(node("span", `ID: ${memory.id}`, "metadata"));
-  if (memory.supersedes) row.append(node("span", `Replaces: ${memory.supersedes}`, "metadata"));
+  if (memory.supersedes) row.append(node("span", `이전 기억: ${memory.supersedes}`, "metadata"));
   if (memory.status !== "dropped") {
-    const button = node("button", memory.status === "proposed" ? "Adopt as owner" : "Edit as owner", "memory-actions");
+    const button = node("button", memory.status === "proposed" ? "주인으로 채택" : "주인으로 고치기", "memory-actions");
     button.type = "button";
     button.addEventListener("click", () => {
       editing = memory;
@@ -66,18 +69,18 @@ function renderMemories() {
     (!kind.value || row.kind === kind.value)
   );
   byId("memories").replaceChildren(...rows.map(memoryRow));
-  notice("memory-state", rows.length ? "" : "No visible memories match these filters.");
+  notice("memory-state", rows.length ? "" : "조건에 맞는 기억이 없습니다.");
 }
 
 function activityRow(event) {
   const row = node("li", "");
   const heading = node("div", "", "row-head");
-  heading.append(node("strong", event.agent), node("span", event.operation, "badge"));
+  heading.append(node("strong", ko(event.agent)), node("span", ko(event.operation), "badge"));
   const time = node("time", dateFormat.format(new Date(event.accessed_at)), "metadata");
   time.dateTime = event.accessed_at;
   row.append(heading, time);
-  row.append(node("span", `${event.result_count} result${event.result_count === 1 ? "" : "s"}`, "metadata"));
-  if (event.memory_id) row.append(node("span", `Memory: ${event.memory_id}`, "metadata"));
+  row.append(node("span", `결과 ${event.result_count}건`, "metadata"));
+  if (event.memory_id) row.append(node("span", `기억: ${event.memory_id}`, "metadata"));
   return row;
 }
 
@@ -86,7 +89,7 @@ function addActivity(events) {
   const rows = [...activity.values()].sort((a, b) => b.id - a.id).slice(0, feedLimit);
   activity = new Map(rows.map((event) => [event.id, event]));
   byId("feed").replaceChildren(...rows.map(activityRow));
-  notice("feed-state", rows.length ? "" : "No activity yet. Agent reads and writes will appear here.");
+  notice("feed-state", rows.length ? "" : "아직 활동이 없습니다. 에이전트가 읽고 쓰면 여기에 표시됩니다.");
 }
 
 async function main() {
@@ -106,7 +109,7 @@ async function main() {
     const { data, error } = await supabase.from("memories").select("*").order("created_at", { ascending: false });
     if (request !== memoryRequest) return;
     if (error) {
-      notice("memory-state", "Could not load memories.");
+      notice("memory-state", "기억을 불러오지 못했습니다.");
       return;
     }
     memories = data;
@@ -117,7 +120,7 @@ async function main() {
   async function loadActivity() {
     const { data, error } = await supabase.from("access_log").select("*").order("id", { ascending: false }).limit(feedLimit);
     if (error) {
-      notice("feed-state", "Could not load activity.");
+      notice("feed-state", "활동을 불러오지 못했습니다.");
       return;
     }
     addActivity(data);
@@ -133,7 +136,7 @@ async function main() {
     event.preventDefault();
     if (!editing || save.disabled) return;
     save.disabled = true;
-    notice("edit-state", "Saving…");
+    notice("edit-state", "저장 중…");
     try {
       const response = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/owner-edit`, {
         method: "POST",
@@ -141,7 +144,7 @@ async function main() {
         body: JSON.stringify({ memory_id: editing.id, kind: editing.kind, text: replacement.value }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not save the correction.");
+      if (!response.ok) throw new Error(data.error ?? "저장하지 못했습니다.");
       dialog.close();
       void loadMemories();
     } catch (error) {
@@ -158,18 +161,18 @@ async function main() {
     .on("system", { event: "*" }, ({ extension, status }) => {
       if (extension !== "postgres_changes") return;
       if (status === "ok") {
-        connection("Live", "live");
+        connection("실시간", "live");
         void loadMemories();
         void loadActivity();
       } else {
-        connection("Offline", "offline");
+        connection("오프라인", "offline");
       }
     })
     .subscribe((state) => {
       if (state === "SUBSCRIBED") {
-        connection("Connecting", "connecting");
+        connection("연결 중", "connecting");
       } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(state)) {
-        connection("Offline", "offline");
+        connection("오프라인", "offline");
       }
     });
   void loadMemories();
@@ -177,8 +180,8 @@ async function main() {
 }
 
 main().catch((error) => {
-  connection("Offline", "offline");
+  connection("오프라인", "offline");
   notice("setup", error.message);
-  notice("memory-state", "Memories are unavailable.");
-  notice("feed-state", "Activity is unavailable.");
+  notice("memory-state", "기억을 볼 수 없습니다.");
+  notice("feed-state", "활동을 볼 수 없습니다.");
 });
