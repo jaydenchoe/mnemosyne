@@ -1,0 +1,135 @@
+import { authorized, nonblank, object, respond, uuid } from "../_shared/http.ts";
+import { InvalidChange, readMemory, writeMemory } from "../_shared/memory.ts";
+
+const versions = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const agentProperty = { type: "string", enum: ["Muse", "Duet"] };
+const kindProperty = { type: "string", minLength: 1 };
+const tools = [
+  {
+    name: "read_memory",
+    description: "Read the latest shared, confirmed user statement for a kind. Call once before answering each request.",
+    inputSchema: {
+      type: "object",
+      properties: { agent: agentProperty, kind: kindProperty },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "write_memory",
+    description: "Store the user's exact words after a correction or explicit adoption. Use inferred only for hypotheses, not decisions. To correct or adopt a memory, give its ID as supersedes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        agent: agentProperty,
+        kind: kindProperty,
+        text: { type: "string", minLength: 1 },
+        provenance: {
+          type: "string",
+          enum: ["user_statement", "agent_inference"],
+          description: "Whether the words are from the user or a hypothesis from the agent.",
+        },
+        scope: { type: "string", enum: ["shared", "private_to_agent"], default: "shared" },
+        supersedes: { type: "string", format: "uuid" },
+      },
+      required: ["kind", "text", "provenance"],
+      additionalProperties: false,
+    },
+  },
+];
+
+function protocolError(id: unknown, code: number, message: string, status = 200) {
+  return respond({ jsonrpc: "2.0", id, error: { code, message } }, status);
+}
+
+function toolError(message: string) {
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
+async function callTool(params: Record<string, unknown>, request: Request) {
+  const { name, arguments: args = {} } = params;
+  if (!object(args)) return toolError("Tool arguments must be an object.");
+  const agent = args.agent ?? request.headers.get("X-Agent");
+  if (agent !== "Muse" && agent !== "Duet") return toolError("Set agent to Muse or Duet.");
+
+  try {
+    if (name === "read_memory") {
+      if (args.kind !== undefined && !nonblank(args.kind)) return toolError("kind must be nonempty.");
+      const memory = await readMemory(agent, typeof args.kind === "string" ? args.kind : null);
+      const data = { memory };
+      return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
+    }
+
+    const { kind, text, provenance, scope = "shared", supersedes } = args;
+    if (!nonblank(kind) || !nonblank(text)) return toolError("kind and text must be nonempty.");
+    if (provenance !== "user_statement" && provenance !== "agent_inference") {
+      return toolError("Set provenance to user_statement or agent_inference.");
+    }
+    if (scope !== "shared" && scope !== "private_to_agent") return toolError("Invalid scope.");
+    if (supersedes !== undefined && !uuid(supersedes)) return toolError("supersedes must be a UUID.");
+
+    const memory = await writeMemory({
+      agent,
+      kind,
+      text,
+      source: provenance === "user_statement" ? "user_said" : "inferred",
+      scope,
+      supersedes: typeof supersedes === "string" ? supersedes : null,
+    });
+    const data = { memory };
+    return { structuredContent: data, content: [{ type: "text", text: JSON.stringify(data) }] };
+  } catch (error) {
+    return toolError(error instanceof InvalidChange ? error.message : "The memory service is unavailable.");
+  }
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return respond(null, 204);
+  if (!authorized(request, "MCP_TOKEN")) {
+    return respond({ error: "Unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
+  }
+  if (request.method !== "POST") return respond(null, 405, { Allow: "POST, OPTIONS" });
+  const protocol = request.headers.get("MCP-Protocol-Version");
+  if (protocol && !versions.includes(protocol)) {
+    return protocolError(null, -32600, "Unsupported MCP-Protocol-Version", 400);
+  }
+  const rpc: unknown = await request.json().catch(() => undefined);
+  if (rpc === undefined) return protocolError(null, -32700, "Parse error", 400);
+  if (
+    !object(rpc) || rpc.jsonrpc !== "2.0" || typeof rpc.method !== "string" ||
+    ("id" in rpc && typeof rpc.id !== "string" && typeof rpc.id !== "number")
+  ) {
+    return protocolError(null, -32600, "Invalid request", 400);
+  }
+  if (!("id" in rpc)) return respond(null, 202);
+  const params = rpc.params ?? {};
+  if (!object(params)) return protocolError(rpc.id, -32602, "Invalid params");
+  let result: unknown;
+  switch (rpc.method) {
+    case "initialize": {
+      const requested = params.protocolVersion;
+      if (typeof requested !== "string") return protocolError(rpc.id, -32602, "Missing protocolVersion");
+      result = {
+        protocolVersion: versions.includes(requested) ? requested : versions[0],
+        serverInfo: { name: "mnemosyne", version: "0.1.0" },
+        capabilities: { tools: {} },
+      };
+      break;
+    }
+    case "ping":
+      result = {};
+      break;
+    case "tools/list":
+      result = { tools };
+      break;
+    case "tools/call":
+      if (!tools.some((tool) => tool.name === params.name)) {
+        return protocolError(rpc.id, -32602, "Unknown tool");
+      }
+      result = await callTool(params, request);
+      break;
+    default:
+      return protocolError(rpc.id, -32601, "Method not found");
+  }
+  return respond({ jsonrpc: "2.0", id: rpc.id, result });
+});
