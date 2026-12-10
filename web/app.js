@@ -47,9 +47,23 @@ function memoryRow(memory) {
   heading.append(node("strong", memory.kind), badge);
   row.append(heading, node("p", memory.text, "memory-text"));
   const meta = node("span", `${ko(memory.scope)} · ${ko(memory.source)} · `, "metadata");
-  const author = node("span", ko(memory.author_agent), "who");
-  author.dataset.agent = String(memory.author_agent ?? "").toLowerCase();
+  const memoryById = new Map(memories.map((row) => [row.id, row]));
+  let origin = memory;
+  const seen = new Set();
+  while (origin.supersedes && memoryById.has(origin.supersedes) && !seen.has(origin.id)) {
+    seen.add(origin.id);
+    origin = memoryById.get(origin.supersedes);
+  }
+  const isOwner = String(memory.author_agent).toLowerCase() === "owner";
+  const fromAgent = isOwner && String(origin.author_agent).toLowerCase() !== "owner";
+  const writer = fromAgent ? origin.author_agent : memory.author_agent;
+  const author = node("span", fromAgent ? `${writer} 작성` : ko(writer), "who");
+  author.dataset.agent = String(writer ?? "").toLowerCase();
   meta.append(author);
+  if (fromAgent) {
+    const previous = memoryById.get(memory.supersedes);
+    meta.append(` · 사용자 ${previous?.source === "inferred" ? "확정" : "수정"}`);
+  }
   row.append(meta);
   row.append(node("span", `ID: ${memory.id}`, "metadata"));
   if (memory.supersedes) row.append(node("span", `이전 기억: ${memory.supersedes}`, "metadata"));
