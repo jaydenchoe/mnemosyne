@@ -1,0 +1,14 @@
+project_id = "mnemosyne"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[functions.mcp]
+verify_jwt = false
+
+[functions.owner-edit]
+verify_jwt = false
