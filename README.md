@@ -38,6 +38,8 @@ Requires the Supabase CLI, Docker, Deno, and Node.js 22 or later.
 3. Import the repo on Vercel, set the root directory to `web`, and set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the project URL and public anon key. The static build uses `web/vercel.json`. The dashboard does not keep the owner token in browser storage.
 4. Configure Muse and the Duet custom connector with `https://YOUR_PROJECT_REF.supabase.co/functions/v1/mcp` and bearer authentication. See [MCP tools and host wiring](mcp-tools/README.md). Use synthetic data only: shared rows and log metadata are intentionally public.
 
+For a clean demo reset, run [`supabase/reset_demo.sql`](supabase/reset_demo.sql) as a database administrator. It replaces the recognized demo fixtures and removes their audit entries and any `smoke-*` fixtures. It refuses to replace unfamiliar `demo-writing` records.
+
 ## Five-step demo
 
 1. Tell **Muse**: “For the fictional Moonberry project, use a warm, playful tone.” Have its host write the exact wording with kind `demo-writing`.
